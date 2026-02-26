@@ -282,35 +282,15 @@ class IntesisBox(asyncio.Protocol):
 
     def _set_value(self, uid: str, value: str | int) -> None:
         """Change a setting on the thermostat."""
-        try:
-            asyncio.run(self._writeasync(f"SET,1:{uid},{value}"))
-        except Exception as e:
-            _LOGGER.error("%s Exception. %s / %s", type(e), e.args, e)
+        self._write(f"SET,1:{uid},{value}")
 
     def set_mode(self, mode):
-        """Send mode and confirm change before turning on."""
-        """Some units return responses out of order"""
+        """Send mode and turn on."""
         _LOGGER.debug(f"Setting MODE to {mode}.")
         if mode in MODES:
             self._set_value(FUNCTION_MODE, mode)
         if not self.is_on:
-            """Check to ensure in correct mode before turning on"""
-            retry = 30
-            while self.mode != mode and retry > 0:
-                _LOGGER.debug(
-                    f"Waiting for MODE to return {mode}, currently {str(self.mode)}"
-                )
-                _LOGGER.debug(f"Retry attempt = {retry}")
-                asyncio.run(self._writeasync("GET,1:MODE"))
-                retry -= 1
-            else:
-                if retry != 0:
-                    _LOGGER.debug(
-                        f"MODE confirmed now {str(self.mode)}, proceed to Power On"
-                    )
-                    self.set_power_on()
-                else:
-                    _LOGGER.error("Cannot set Intesisbox mode giving up...")
+            self.set_power_on()
 
     def set_mode_dry(self):
         """Public method to set device to dry asynchronously."""
